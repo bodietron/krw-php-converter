@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>₩ → ₱ Converter</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0f0f0f;
+    color: #fff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .card {
+    background: #1a1a2e;
+    border-radius: 16px;
+    padding: 32px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  h1 {
+    font-size: 1.4rem;
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #888;
+    font-size: 0.85rem;
+    margin-bottom: 24px;
+  }
+  .rate-info {
+    text-align: center;
+    color: #6c63ff;
+    font-size: 0.8rem;
+    margin-bottom: 20px;
+  }
+  label {
+    display: block;
+    color: #aaa;
+    font-size: 0.85rem;
+    margin-bottom: 6px;
+  }
+  .input-group {
+    position: relative;
+    margin-bottom: 20px;
+  }
+  .input-group .symbol {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.2rem;
+    color: #6c63ff;
+  }
+  input {
+    width: 100%;
+    padding: 14px 14px 14px 40px;
+    font-size: 1.3rem;
+    background: #16213e;
+    border: 2px solid #333;
+    border-radius: 10px;
+    color: #fff;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus { border-color: #6c63ff; }
+  .result-box {
+    background: #16213e;
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .result-box .amount {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #4ade80;
+  }
+  .result-box .label {
+    color: #888;
+    font-size: 0.85rem;
+    margin-top: 4px;
+  }
+  .swap-btn {
+    display: block;
+    margin: 0 auto 20px;
+    background: #6c63ff;
+    border: none;
+    color: #fff;
+    padding: 8px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .swap-btn:hover { background: #5a52d5; }
+  .presets {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .presets button {
+    background: #16213e;
+    border: 1px solid #333;
+    color: #ccc;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8rem;
+  }
+  .presets button:hover { border-color: #6c63ff; color: #fff; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>₩ → ₱ Converter</h1>
+  <p class="subtitle">Korean Won ↔ Philippine Peso</p>
+  <p class="rate-info" id="rateInfo">Loading rate…</p>
+
+  <label id="fromLabel">Korean Won (₩)</label>
+  <div class="input-group">
+    <span class="symbol" id="fromSymbol">₩</span>
+    <input type="number" id="amount" placeholder="0" autofocus>
+  </div>
+
+  <button class="swap-btn" id="swapBtn">⇅ Swap</button>
+
+  <div class="result-box">
+    <div class="amount" id="result">₱ 0</div>
+    <div class="label" id="toLabel">Philippine Peso</div>
+  </div>
+
+  <div class="presets" id="presets"></div>
+</div>
+
+<script>
+  const FALLBACK_RATE = 0.0409; // 1 KRW ≈ 0.0409 PHP
+  let rate = FALLBACK_RATE;
+  let mode = 'krw'; // 'krw' = KRW→PHP, 'php' = PHP→KRW
+
+  const krwPresets = [1000, 5000, 10000, 50000, 100000];
+  const phpPresets = [50, 100, 500, 1000, 5000];
+
+  const amountEl = document.getElementById('amount');
+  const resultEl = document.getElementById('result');
+  const rateInfo = document.getElementById('rateInfo');
+  const fromLabel = document.getElementById('fromLabel');
+  const toLabel = document.getElementById('toLabel');
+  const fromSymbol = document.getElementById('fromSymbol');
+  const presetsEl = document.getElementById('presets');
+  const swapBtn = document.getElementById('swapBtn');
+
+  async function fetchRate() {
+    try {
+      const r = await fetch('https://api.exchangerate-api.com/v4/latest/KRW');
+      const data = await r.json();
+      if (data.rates && data.rates.PHP) {
+        rate = data.rates.PHP;
+        rateInfo.textContent = `1 ₩ = ${rate.toFixed(4)} ₱  •  Live rate`;
+      } else throw new Error();
+    } catch {
+      rateInfo.textContent = `1 ₩ ≈ ${FALLBACK_RATE} ₱  •  Fallback rate`;
+    }
+  }
+
+  function fmt(n, currency) {
+    return currency + ' ' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function convert() {
+    const v = parseFloat(amountEl.value) || 0;
+    if (mode === 'krw') {
+      resultEl.textContent = fmt(v * rate, '₱');
+    } else {
+      resultEl.textContent = fmt(v / rate, '₩');
+    }
+  }
+
+  function renderPresets() {
+    const list = mode === 'krw' ? krwPresets : phpPresets;
+    const sym = mode === 'krw' ? '₩' : '₱';
+    presetsEl.innerHTML = list.map(v =>
+      `<button onclick="document.getElementById('amount').value=${v};convert()">${sym}${v.toLocaleString()}</button>`
+    ).join('');
+  }
+
+  function setMode(m) {
+    mode = m;
+    if (mode === 'krw') {
+      fromLabel.textContent = 'Korean Won (₩)';
+      fromSymbol.textContent = '₩';
+      toLabel.textContent = 'Philippine Peso';
+    } else {
+      fromLabel.textContent = 'Philippine Peso (₱)';
+      fromSymbol.textContent = '₱';
+      toLabel.textContent = 'Korean Won';
+    }
+    renderPresets();
+    convert();
+  }
+
+  swapBtn.addEventListener('click', () => setMode(mode === 'krw' ? 'php' : 'krw'));
+  amountEl.addEventListener('input', convert);
+
+  fetchRate();
+  setMode('krw');
+</script>
+</body>
+</html>
