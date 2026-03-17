@@ -116,10 +116,29 @@
     font-size: 0.8rem;
   }
   .presets button:hover { border-color: #6c63ff; color: #fff; }
+  .sass-banner {
+    text-align: center;
+    font-size: 0.95rem;
+    padding: 10px 16px;
+    margin-bottom: 16px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #6c63ff22, #ff63c322);
+    border: 1px solid #6c63ff44;
+    animation: fadeIn 0.5s ease;
+  }
+  .sass-banner.big-spender {
+    background: linear-gradient(135deg, #ff63c333, #ffd70033);
+    border-color: #ff63c366;
+    font-size: 1rem;
+    animation: popIn 0.4s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
 </style>
 </head>
 <body>
 <div class="card">
+  <div class="sass-banner" id="sassBanner"></div>
   <h1>₩ → ₱ Converter</h1>
   <p class="subtitle">Korean Won ↔ Philippine Peso</p>
   <p class="rate-info" id="rateInfo">Loading rate…</p>
@@ -141,6 +160,35 @@
 </div>
 
 <script>
+  const greetings = [
+    "Ay naku, beks! Mag-shopping na naman tayo? 💅✨",
+    "Chika muna bago gastos, mars! 🍵💸",
+    "Hala, nakiki-convert ka na naman, sis! Gora lang! 🏃‍♀️💨",
+    "Anong meron, accla? Parang gusto mo mag-flex! 💎",
+    "Welcome, bhie! Ready ka na ba gumastos? 😏💰",
+    "Eme mo pa, alam kong bibili ka rin, dzai! 🛍️",
+    "Pak na pak! Tara na, i-convert mo na yan, mamshie! 💜",
+    "Ang jowa mo hinahanap ka na… joke! Ang pera mo pala! 😂💸",
+    "Nako, mare, budget check muna tayo ha! Charot! 🤭",
+    "Witchels ka ba? Kasi parang may magic yung wallet mo! ✨🪄",
+  ];
+
+  const bigSpenderLines = [
+    "JUSKO, MARS! ₱5K+?! Nag-aartista ka ba?! 💅👑💸",
+    "ANG YAMAN MO NAMAN, ACCLA! Libre mo naman kami! 🤑🍾",
+    "Grabe ka, dzai! Mas malaki pa sa sweldo ko yan! CHAROT! 😭💰",
+    "WAG KANG MAINGAY! Baka marinig ng jowa mo! 🤫💸💸",
+    "SANAOL MAYAMAN! Pahingi naman ng biyaya, sis! 🙏✨💎",
+    "ALERT! ALERT! Big spender in the house! 🚨👑🔥",
+    "Ay, eclavu?! Di ba medyo OA yan, bhie?! JK gastos lang! 💅💸",
+    "MOTHER IS MOTHERING! Gastos pa more, queen! 👸🫡💰",
+    "Hala sige, para kang walang bukas, mamshie! YOLO nga naman! 🥂🎉",
+    "Di ka na nag-iisip, dire-direcho na! Slay, beks! 💃🔥💸",
+  ];
+
+  const sassBanner = document.getElementById('sassBanner');
+  sassBanner.textContent = greetings[Math.floor(Math.random() * greetings.length)];
+
   const FALLBACK_RATE = 0.0409; // 1 KRW ≈ 0.0409 PHP
   let rate = FALLBACK_RATE;
   let mode = 'krw'; // 'krw' = KRW→PHP, 'php' = PHP→KRW
@@ -174,12 +222,26 @@
     return currency + ' ' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
+  let lastBigSpender = false;
   function convert() {
     const v = parseFloat(amountEl.value) || 0;
+    let phpAmount;
     if (mode === 'krw') {
-      resultEl.textContent = fmt(v * rate, '₱');
+      phpAmount = v * rate;
+      resultEl.textContent = fmt(phpAmount, '₱');
     } else {
+      phpAmount = v;
       resultEl.textContent = fmt(v / rate, '₩');
+    }
+    // Big spender mode
+    if (phpAmount > 5000 && !lastBigSpender) {
+      sassBanner.textContent = bigSpenderLines[Math.floor(Math.random() * bigSpenderLines.length)];
+      sassBanner.className = 'sass-banner big-spender';
+      lastBigSpender = true;
+    } else if (phpAmount <= 5000 && lastBigSpender) {
+      sassBanner.textContent = greetings[Math.floor(Math.random() * greetings.length)];
+      sassBanner.className = 'sass-banner';
+      lastBigSpender = false;
     }
   }
 
